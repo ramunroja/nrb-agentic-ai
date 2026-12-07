@@ -1,0 +1,886 @@
+
+<!-- =========================================
+     NRB AGENTIC AI - SESSION RESTORATION
+========================================== -->
+
+<ng-container *ngIf="authChecking; else authenticationContent">
+
+  <div class="auth-page">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="auth-logo">N</div>
+        <h1>NRB Agentic AI</h1>
+        <p>Restoring your session...</p>
+      </div>
+    </div>
+  </div>
+
+</ng-container>
+
+
+<!-- =========================================
+     AUTHENTICATION OR DASHBOARD
+========================================== -->
+
+<ng-template #authenticationContent>
+
+  <ng-container *ngIf="!isAuthenticated; else dashboard">
+
+    <!-- LOGIN / REGISTER -->
+
+    <div class="auth-page">
+
+      <div class="auth-card">
+
+        <div class="auth-brand">
+          <div class="auth-logo">N</div>
+          <h1>NRB Agentic AI</h1>
+          <p>Enterprise Multi-Agent Platform</p>
+        </div>
+
+        <!-- LOGIN FORM -->
+
+        <form
+          *ngIf="!isRegister"
+          (ngSubmit)="login()">
+
+          <h2>Welcome back</h2>
+
+          <p class="auth-subtitle">
+            Login to continue to your workspace
+          </p>
+
+          <label for="loginIdentifier">
+            Username or Email
+          </label>
+
+          <input
+            id="loginIdentifier"
+            type="text"
+            name="loginIdentifier"
+            [(ngModel)]="loginIdentifier"
+            placeholder="Enter username or email"
+            autocomplete="username"
+            required
+          />
+
+          <label for="loginPassword">
+            Password
+          </label>
+
+          <div class="password-field">
+
+            <input
+              id="loginPassword"
+              [type]="showPassword ? 'text' : 'password'"
+              name="loginPassword"
+              [(ngModel)]="loginPassword"
+              placeholder="Enter password"
+              autocomplete="current-password"
+              required
+            />
+
+            <button
+              type="button"
+              (click)="showPassword = !showPassword">
+
+              {{ showPassword ? 'Hide' : 'Show' }}
+
+            </button>
+
+          </div>
+
+          <p
+            class="auth-error"
+            *ngIf="authError">
+
+            {{ authError }}
+
+          </p>
+
+          <button
+            class="auth-submit"
+            type="submit"
+            [disabled]="authLoading">
+
+            {{ authLoading ? 'Logging in...' : 'Login' }}
+
+          </button>
+
+          <p class="auth-switch">
+            Don't have an account?
+
+            <button
+              type="button"
+              (click)="showRegister()">
+
+              Register
+
+            </button>
+          </p>
+
+        </form>
+
+
+        <!-- REGISTER FORM -->
+
+        <form
+          *ngIf="isRegister"
+          (ngSubmit)="register()">
+
+          <h2>Create account</h2>
+
+          <p class="auth-subtitle">
+            Register for NRB Agentic AI
+          </p>
+
+          <label for="registerFullName">
+            Full name
+          </label>
+
+          <input
+            id="registerFullName"
+            type="text"
+            name="registerFullName"
+            [(ngModel)]="registerFullName"
+            placeholder="Enter full name"
+            autocomplete="name"
+            required
+          />
+
+          <label for="registerUsername">
+            Username
+          </label>
+
+          <input
+            id="registerUsername"
+            type="text"
+            name="registerUsername"
+            [(ngModel)]="registerUsername"
+            placeholder="Choose username"
+            autocomplete="username"
+            required
+          />
+
+          <label for="registerEmail">
+            Email address
+          </label>
+
+          <input
+            id="registerEmail"
+            type="email"
+            name="registerEmail"
+            [(ngModel)]="registerEmail"
+            placeholder="Enter email"
+            autocomplete="email"
+            required
+          />
+
+          <label for="registerPassword">
+            Password
+          </label>
+
+          <div class="password-field">
+
+            <input
+              id="registerPassword"
+              [type]="showPassword ? 'text' : 'password'"
+              name="registerPassword"
+              [(ngModel)]="registerPassword"
+              placeholder="Minimum 10 characters"
+              autocomplete="new-password"
+              minlength="10"
+              required
+            />
+
+            <button
+              type="button"
+              (click)="showPassword = !showPassword">
+
+              {{ showPassword ? 'Hide' : 'Show' }}
+
+            </button>
+
+          </div>
+
+          <p
+            class="auth-error"
+            *ngIf="authError">
+
+            {{ authError }}
+
+          </p>
+
+          <button
+            class="auth-submit"
+            type="submit"
+            [disabled]="authLoading">
+
+            {{ authLoading ? 'Creating account...' : 'Register' }}
+
+          </button>
+
+          <p class="auth-switch">
+            Already have an account?
+
+            <button
+              type="button"
+              (click)="showLogin()">
+
+              Login
+
+            </button>
+          </p>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+
+  <!-- =========================================
+       DASHBOARD
+  ========================================== -->
+
+  <ng-template #dashboard>
+
+    <div class="whatsapp-app">
+
+      <!-- SIDEBAR -->
+
+      <aside class="sidebar">
+
+        <div class="sidebar-header">
+
+          <div
+            class="profile"
+            (click)="openProfile()">
+
+            <div class="avatar">
+              {{ profileInitials }}
+            </div>
+
+            <div>
+              <h3>
+                {{ profile.name || 'NRB Agentic AI' }}
+              </h3>
+
+              <small>
+                Enterprise AI Platform
+              </small>
+            </div>
+
+          </div>
+
+          <div class="sidebar-actions">
+
+            <button
+              type="button"
+              title="New chat"
+              (click)="newChat()">
+              ＋
+            </button>
+
+            <button
+              type="button"
+              title="More options"
+              (click)="toggleMenu()">
+              ⋮
+            </button>
+
+          </div>
+
+        </div>
+
+
+        <!-- CHAT SEARCH -->
+
+        <div class="search-box">
+
+          <input
+            type="search"
+            name="chatSearch"
+            [(ngModel)]="chatSearch"
+            placeholder="Search or start new chat"
+          />
+
+        </div>
+
+
+        <!-- CHAT LIST -->
+
+        <div class="chat-list">
+
+          <div
+            *ngFor="let chat of filteredChats"
+            class="chat-contact"
+            [class.active]="chat.id === activeChatId"
+            (click)="selectChat(chat.id)">
+
+            <div class="contact-avatar">
+              AI
+            </div>
+
+            <div class="contact-info">
+
+              <div class="contact-top">
+
+                <strong>
+                  {{ chat.title }}
+                </strong>
+
+                <small>
+                  {{
+                    chat.messages.length
+                      ? (chat.messages[chat.messages.length - 1].time | date:'shortTime')
+                      : ''
+                  }}
+                </small>
+
+              </div>
+
+              <p>
+                {{
+                  chat.messages.length
+                    ? (
+                        chat.messages[chat.messages.length - 1].content ||
+                        chat.messages[chat.messages.length - 1].attachment?.name ||
+                        'Attachment'
+                      )
+                    : 'Start chatting...'
+                }}
+              </p>
+
+            </div>
+
+            <button
+              type="button"
+              class="delete-chat-button"
+              title="Delete chat"
+              (click)="$event.stopPropagation(); deleteChat(chat.id)">
+
+              ✕
+
+            </button>
+
+          </div>
+
+          <p
+            class="empty-chats"
+            *ngIf="filteredChats.length === 0">
+
+            No conversations found.
+
+          </p>
+
+        </div>
+
+
+        <!-- SIDEBAR FOOTER -->
+
+        <div class="sidebar-footer">
+          NRB Multi-Agent AI Platform
+        </div>
+
+      </aside>
+
+
+      <!-- MAIN CHAT WINDOW -->
+
+      <main class="chat-window">
+
+        <!-- CHAT HEADER -->
+
+        <header class="chat-header">
+
+          <div class="contact-avatar">
+            AI
+          </div>
+
+          <div class="chat-user-info">
+
+            <h3>
+              {{ activeChat?.title || 'AI Assistant' }}
+            </h3>
+
+            <small>
+
+              <span
+                class="online-dot"
+                [class.offline]="!connected">
+              </span>
+
+              {{ connected ? 'Online' : 'Disconnected' }}
+
+              · {{ model }}
+
+            </small>
+
+          </div>
+
+          <div class="header-actions">
+
+            <button
+              type="button"
+              title="Search messages"
+              (click)="toggleMessageSearch()">
+
+              ⌕
+
+            </button>
+
+            <button
+              type="button"
+              title="More options"
+              (click)="toggleMenu()">
+
+              ⋮
+
+            </button>
+
+          </div>
+
+        </header>
+
+
+        <!-- MESSAGE SEARCH -->
+
+        <div
+          class="message-search"
+          *ngIf="showMessageSearch">
+
+          <input
+            type="search"
+            name="messageSearch"
+            [(ngModel)]="messageSearch"
+            placeholder="Search messages in this chat..."
+          />
+
+          <button
+            type="button"
+            (click)="toggleMessageSearch()">
+
+            ✕
+
+          </button>
+
+        </div>
+
+
+        <!-- MESSAGES -->
+
+        <section
+          class="chat-messages"
+          aria-live="polite">
+
+          <div class="date-divider">
+            <span>Today</span>
+          </div>
+
+          <div
+            *ngFor="let item of visibleMessages"
+            class="message-row"
+            [class.outgoing]="item.role === 'user'"
+            [class.incoming]="item.role === 'assistant'">
+
+            <div class="message-bubble">
+
+              <div class="message-sender">
+                {{ item.role === 'user' ? 'You' : 'AI Assistant' }}
+              </div>
+
+              <p *ngIf="item.content">
+                {{ item.content }}
+              </p>
+
+              <!-- IMAGE AND PDF -->
+
+              <ng-container *ngIf="item.attachment">
+
+                <img
+                  *ngIf="item.attachment.mimeType.startsWith('image/')"
+                  class="chat-attachment-image"
+                  [src]="item.attachment.url"
+                  [alt]="item.attachment.name"
+                  loading="lazy"
+                />
+
+                <a
+                  *ngIf="item.attachment.mimeType === 'application/pdf'"
+                  class="chat-attachment-file"
+                  [href]="item.attachment.url"
+                  target="_blank"
+                  rel="noopener noreferrer">
+
+                  <span class="file-icon">
+                    📄
+                  </span>
+
+                  <span>
+
+                    <strong>
+                      {{ item.attachment.name }}
+                    </strong>
+
+                    <small>
+                      {{ formatFileSize(item.attachment.size) }} · PDF
+                    </small>
+
+                  </span>
+
+                </a>
+
+              </ng-container>
+
+              <!-- MESSAGE TIME -->
+
+              <div class="message-time">
+
+                {{ item.time | date:'shortTime' }}
+
+                <span
+                  *ngIf="item.role === 'user'"
+                  class="message-check">
+
+                  ✓✓
+
+                </span>
+
+              </div>
+
+            </div>
+
+          </div>
+
+
+          <!-- EMPTY SEARCH -->
+
+          <div
+            *ngIf="visibleMessages.length === 0"
+            class="empty-chats">
+
+            No matching messages.
+
+          </div>
+
+
+          <!-- UPLOAD STATUS -->
+
+          <div
+            *ngIf="uploading"
+            class="message-row outgoing">
+
+            <div class="message-bubble typing">
+              Uploading attachment...
+            </div>
+
+          </div>
+
+
+          <!-- AI TYPING -->
+
+          <div
+            *ngIf="loading"
+            class="message-row incoming">
+
+            <div class="message-bubble typing">
+
+              AI Assistant is typing...
+
+              <span class="typing-dots">
+                •••
+              </span>
+
+            </div>
+
+          </div>
+
+
+          <!-- ERROR -->
+
+          <div
+            *ngIf="error"
+            class="error-message">
+
+            {{ error }}
+
+          </div>
+
+        </section>
+
+
+        <!-- MESSAGE COMPOSER -->
+
+        <form
+          class="message-composer"
+          (ngSubmit)="sendMessage()">
+
+          <input
+            #fileInput
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+            (change)="onFileSelected($event)"
+          />
+
+          <button
+            type="button"
+            class="attach-button"
+            title="Select attachment"
+            (click)="openAttachment(fileInput)">
+
+            ＋
+
+          </button>
+
+
+          <!-- ATTACHMENT PREVIEW -->
+
+          <div
+            class="attachment-preview"
+            *ngIf="selectedFile">
+
+            <img
+              *ngIf="selectedFileIsImage"
+              [src]="selectedFilePreview"
+              [alt]="selectedFileName"
+            />
+
+            <div
+              *ngIf="!selectedFileIsImage"
+              class="preview-file-icon">
+
+              📄
+
+            </div>
+
+            <div class="preview-file-details">
+
+              <strong>
+                {{ selectedFileName }}
+              </strong>
+
+              <small>
+                {{ formatFileSize(selectedFile.size) }}
+              </small>
+
+            </div>
+
+            <button
+              type="button"
+              class="remove-attachment"
+              title="Remove attachment"
+              (click)="clearAttachment(); fileInput.value = ''">
+
+              ✕
+
+            </button>
+
+          </div>
+
+
+          <!-- MESSAGE INPUT -->
+
+          <input
+            type="text"
+            name="message"
+            [(ngModel)]="message"
+            placeholder="Type a message..."
+            autocomplete="off"
+            [disabled]="loading || uploading"
+          />
+
+
+          <!-- SEND BUTTON -->
+
+          <button
+            type="submit"
+            class="send-button"
+            [disabled]="loading || uploading || (!message.trim() && !selectedFile)">
+
+            {{ uploading ? '...' : '➤' }}
+
+          </button>
+
+        </form>
+
+      </main>
+
+
+      <!-- MENU BACKDROP -->
+
+      <div
+        class="menu-backdrop"
+        *ngIf="showMenu"
+        (click)="showMenu = false">
+      </div>
+
+
+      <!-- ACTION MENU -->
+
+      <div
+        class="action-menu"
+        *ngIf="showMenu">
+
+        <button
+          type="button"
+          (click)="newChat()">
+
+          ＋ New chat
+
+        </button>
+
+        <button
+          type="button"
+          (click)="openProfile()">
+
+          ♙ Account details
+
+        </button>
+
+        <button
+          type="button"
+          (click)="refreshAI()">
+
+          ↻ Refresh AI status
+
+        </button>
+
+        <button
+          type="button"
+          (click)="toggleMessageSearch()">
+
+          ⌕ Search messages
+
+        </button>
+
+        <div class="menu-divider"></div>
+
+        <button
+          type="button"
+          class="menu-item logout-item"
+          (click)="logout()">
+
+          <span>↪</span>
+          <span>Logout</span>
+
+        </button>
+
+      </div>
+
+
+      <!-- ACCOUNT DETAILS MODAL -->
+
+      <div
+        class="profile-overlay"
+        *ngIf="showProfile"
+        (click)="closeProfile()">
+
+        <section
+          class="profile-modal"
+          (click)="$event.stopPropagation()">
+
+          <!-- MODAL HEADER -->
+
+          <div class="profile-modal-header">
+
+            <h2>
+              Account details
+            </h2>
+
+            <button
+              type="button"
+              (click)="closeProfile()">
+
+              ✕
+
+            </button>
+
+          </div>
+
+
+          <!-- USER AVATAR -->
+
+          <div class="profile-large-avatar">
+            {{ profileInitials }}
+          </div>
+
+
+          <!-- FULL NAME -->
+
+          <label for="profileName">
+            Full name
+          </label>
+
+          <input
+            id="profileName"
+            type="text"
+            [value]="profile.name"
+            disabled
+          />
+
+
+          <!-- EMAIL -->
+
+          <label for="profileEmail">
+            Email address
+          </label>
+
+          <input
+            id="profileEmail"
+            type="email"
+            [value]="profile.email"
+            disabled
+          />
+
+
+          <!-- ACCOUNT STATUS -->
+
+          <label for="profileStatus">
+            Account status
+          </label>
+
+          <input
+            id="profileStatus"
+            type="text"
+            [value]="profile.status"
+            disabled
+          />
+
+
+          <!-- MODAL ACTIONS -->
+
+          <div class="profile-buttons">
+
+            <button
+              type="button"
+              (click)="closeProfile()">
+
+              Close
+
+            </button>
+
+            <button
+              type="button"
+              class="logout-item"
+              (click)="logout()">
+
+              ↪ Logout
+
+            </button>
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </div>
+
+  </ng-template>
+
+</ng-template>
+

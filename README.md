@@ -1,4 +1,4 @@
-# NRB Agentic AI Platform — Day 1
+# NRB Agentic AI Platform 
 
 Day 1 starter: Angular chat UI + Node.js/TypeScript API + local Ollama model.
 

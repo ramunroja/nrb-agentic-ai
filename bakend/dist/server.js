@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
 import { z } from 'zod';
 import multer from 'multer';
@@ -7,22 +8,52 @@ import { mkdirSync } from 'node:fs';
 import { extname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { db, testDatabaseConnection } from './config/database.js';
+import authRoutes from './routers/auth.routes.js';
+import usersRoutes from './routers/users.routes.js';
 dotenv.config();
 const app = express();
 const PORT = Number(process.env.PORT || 5000);
 const OLLAMA_URL = process.env.OLLAMA_URL || 'http://localhost:11434';
 const MODEL = process.env.OLLAMA_MODEL || 'llama3.2:1b';
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || 'http://localhost:4200';
 const uploadDir = resolve(process.cwd(), 'uploads');
 mkdirSync(uploadDir, { recursive: true });
+// --------------------------------------------------
+// GLOBAL MIDDLEWARE
+// --------------------------------------------------
 app.use(cors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:4200'
+    origin: FRONTEND_ORIGIN,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
 }));
+app.use((req, res, next) => {
+    if (req.path === '/api/auth/me') {
+        console.log('ME API REQUEST:', new Date().toISOString());
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+    }
+    next();
+});
 app.use(express.json({ limit: '100kb' }));
-// Make uploaded files available through HTTP.
+app.use(cookieParser());
+// --------------------------------------------------
+// ROUTES
+// --------------------------------------------------
+app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
+// Uploaded files
 app.use('/uploads', express.static(uploadDir));
+// --------------------------------------------------
+// VALIDATION
+// --------------------------------------------------
 const chatSchema = z.object({
     message: z.string().trim().min(1).max(4000)
 });
+// --------------------------------------------------
+// FILE UPLOAD
+// --------------------------------------------------
 const allowedMimeTypes = new Set([
     'image/jpeg',
     'image/png',
@@ -53,6 +84,9 @@ const upload = multer({
         callback(null, true);
     }
 });
+// --------------------------------------------------
+// HEALTH
+// --------------------------------------------------
 app.get('/health', (_req, res) => {
     res.json({
         status: 'success',
@@ -60,7 +94,9 @@ app.get('/health', (_req, res) => {
         message: 'Backend is running'
     });
 });
-// MySQL connection status.
+// --------------------------------------------------
+// DATABASE STATUS
+// --------------------------------------------------
 app.get('/api/db/status', async (_req, res) => {
     try {
         const [rows] = await db.query('SELECT DATABASE() AS databaseName, VERSION() AS version');
@@ -77,29 +113,65 @@ app.get('/api/db/status', async (_req, res) => {
         });
     }
 });
-// Ollama connection status.
+// --------------------------------------------------
+// OLLAMA STATUS
+// --------------------------------------------------
+// app.get('/api/ai/status', async (_req: Request, res: Response) => {
+//   try {
+//     const response = await fetch(`${OLLAMA_URL}/api/tags`);
+//     if (!response.ok) {
+//       throw new Error('Ollama unavailable');
+//     }
+//     const data = await response.json() as {
+//       models?: Array<{ name: string }>;
+//     };
+//     res.json({
+//       connected: true,
+//       model: MODEL,
+//       installedModels: data.models?.map(model => model.name) ?? []
+//     });
+//   } catch (error) {
+//     console.error('Ollama status check failed:', error);
+//     res.status(503).json({
+//       connected: false,
+//       message: 'Ollama is not available'
+//     });
+//   }
+// });
+process.env.OLLAMA_URL || 'http://localhost:11434';
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'llama3.2:1b';
 app.get('/api/ai/status', async (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
     try {
         const response = await fetch(`${OLLAMA_URL}/api/tags`);
         if (!response.ok) {
-            throw new Error('Ollama unavailable');
+            return res.status(503).json({
+                connected: false,
+                model: OLLAMA_MODEL,
+                installedModels: []
+            });
         }
         const data = await response.json();
-        res.json({
+        return res.status(200).json({
             connected: true,
-            model: MODEL,
-            installedModels: data.models?.map(model => model.name) ?? []
+            model: OLLAMA_MODEL,
+            installedModels: (data.models ?? []).map(model => model.name)
         });
     }
     catch (error) {
-        console.error('Ollama status check failed:', error);
-        res.status(503).json({
+        console.error('Ollama status error:', error);
+        return res.status(503).json({
             connected: false,
-            message: 'Ollama is not available'
+            model: OLLAMA_MODEL,
+            installedModels: []
         });
     }
 });
-// Upload an image or PDF.
+// --------------------------------------------------
+// FILE UPLOAD
+// --------------------------------------------------
 app.post('/api/uploads', (req, res) => {
     upload.single('file')(req, res, (error) => {
         if (error) {
@@ -131,7 +203,9 @@ app.post('/api/uploads', (req, res) => {
         });
     });
 });
-// Existing Ollama text chat.
+// --------------------------------------------------
+// OLLAMA CHAT
+// --------------------------------------------------
 app.post('/api/chat', async (req, res) => {
     const validation = chatSchema.safeParse(req.body);
     if (!validation.success) {
@@ -143,7 +217,9 @@ app.post('/api/chat', async (req, res) => {
     try {
         const response = await fetch(`${OLLAMA_URL}/api/chat`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+                'Content-Type': 'application/json'
+            },
             body: JSON.stringify({
                 model: MODEL,
                 messages: [
@@ -184,11 +260,15 @@ app.post('/api/chat', async (req, res) => {
         });
     }
 });
+// --------------------------------------------------
+// START SERVER
+// --------------------------------------------------
 async function startServer() {
     try {
         await testDatabaseConnection();
         app.listen(PORT, () => {
             console.log(`NRB AI Backend running: http://localhost:${PORT}`);
+            console.log(`Frontend origin: ${FRONTEND_ORIGIN}`);
             console.log(`Uploads directory: ${uploadDir}`);
         });
     }
